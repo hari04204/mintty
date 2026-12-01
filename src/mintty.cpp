@@ -9,6 +9,8 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 Shell::Shell() {}
@@ -37,8 +39,23 @@ void Shell::run() {
     std::vector<std::string> tokens = tokenize(line);
     if (tokens.empty())
       continue;
-
-    lastStatus = execute(tokens);
+    if (tokens[0] == "exit")
+      break;
+    std::unordered_map<std::string, BultiIn> builtIns = {
+        {"cd", BultiIn::CD},       {"export", BultiIn::EXPORT},
+        {"exit", BultiIn::EXIT},   {"unset", BultiIn::UNSET},
+        {"alias", BultiIn::ALIAS}, {"source", BultiIn::SOURCE},
+        {"jobs", BultiIn::JOBS},   {"history", BultiIn::HISTORY},
+    };
+    auto it = builtIns.find(tokens[0]);
+    if (it != builtIns.end()) {
+      BuiltInResult res = runBuiltIns(it->second, tokens);
+      lastStatus = res.status;
+      if(res.shouldExit) break;
+    }
+    else{
+      lastStatus = execute(tokens);
+    }
   }
 }
 
@@ -91,4 +108,12 @@ int Shell::execute(const std::vector<std::string> &tokens) {
     return 128 + WTERMSIG(status);
   }
   return 1;
+}
+
+BuiltInResult Shell::runBuiltIns(const BultiIn b, std::vector<std::string> &tokens){
+  BuiltInResult res;
+  switch (b) {
+    case : 
+  };
+  return res;
 }
